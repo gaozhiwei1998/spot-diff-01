@@ -1,27 +1,204 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Twinlight Twins — Spot the Difference</title>
+<title>Twinlight Twins — spot the difference</title>
 <style>
-  html, body {
-    margin: 0; height: 100%; overflow: hidden;
-    background: radial-gradient(120% 130% at 50% 18%, #2b2350 0%, #14102b 62%, #0b0820 100%);
-    display: grid; place-items: center;
+  /* Twinlight Twins page shell.
+     The layout goal is simple: the two pictures are the game, so
+     everything else — title, counter, clock, buttons — is kept in
+     one slim bar above them and one slim bar below, and the pair
+     of canvases takes every remaining pixel. The page background
+     is a deep indigo so the painted scenes, which are bright,
+     read as two lit windows side by side. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b3566, #141a33 70%);
+    color: #f4f1e6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 18px 18px;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  #game {
-    display: block; touch-action: none; cursor: crosshair;
+  header {
+    width: min(1240px, 100%);
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 30px;
+    margin: 0;
+    letter-spacing: 0.5px;
+    font-weight: 800;
+  }
+  h1 .twin { color: #ffd166; }
+  .tagline { color: #c9cdea; font-size: 14px; }
+  .hud {
+    margin-left: auto;
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .stat {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 12px;
-    box-shadow: 0 26px 84px rgba(0,0,0,0.66), 0 0 0 1px rgba(255,209,140,0.25);
+    padding: 6px 14px;
+    text-align: center;
+    min-width: 92px;
   }
-  /* Screen-reader status line: announced, never painted. */
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .stat .num { font-size: 24px; font-weight: 800; line-height: 1.1; }
+  .stat .lab { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #aeb6dd; }
+  .stat.left .num { color: #ffd166; }
+  .stat.clock.warn .num { color: #ff8fa3; }
+  main {
+    width: min(1240px, 100%);
+    margin-top: 12px;
+    position: relative;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  figure {
+    margin: 0;
+    background: #0d1126;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    padding: 8px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  }
+  figure.active { border-color: #ffd166; }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    cursor: crosshair;
+    touch-action: manipulation;
+  }
+  figcaption {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #aeb6dd;
+    padding-top: 7px;
+  }
+  .bar {
+    width: min(1240px, 100%);
+    margin-top: 12px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  button {
+    font: inherit;
+    font-weight: 700;
+    color: #141a33;
+    background: #ffd166;
+    border: 0;
+    border-radius: 999px;
+    padding: 9px 18px;
+    cursor: pointer;
+  }
+  button:hover { background: #ffda8a; }
+  button.ghost {
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4f1e6;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .scene-name { font-weight: 800; font-size: 17px; }
+  .message { color: #c9cdea; font-size: 14px; min-height: 20px; }
+  .keys { margin-left: auto; color: #8f97c4; font-size: 12.5px; }
+  kbd {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: inherit;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 13, 30, 0.55);
+    border-radius: 16px;
+    z-index: 3;
+  }
+  .overlay[hidden] { display: none; }
+  .card {
+    background: #1d2447;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 20px;
+    padding: 30px 38px;
+    text-align: center;
+    max-width: 560px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .card h2 { margin: 0 0 10px; font-size: 34px; }
+  .card p { color: #c9cdea; line-height: 1.55; margin: 8px 0 18px; }
+  .card .big { font-size: 19px; color: #f4f1e6; }
 </style>
 </head>
 <body>
-<canvas id="game" width="1280" height="720" tabindex="0" aria-describedby="status" aria-label="Twinlight Twins, a spot the difference game. Two near-identical pictures sit side by side; click every place where they differ before the clock runs out. H gives a hint, P pauses, M toggles sound, arrow keys move the reticle and Space clicks it."></canvas>
-<p id="status" role="status" aria-live="polite"></p>
-<script type="module" src="./src/main.js"></script>
+  <header>
+    <h1>Twinlight <span class="twin">Twins</span></h1>
+    <div class="tagline">two pictures, almost twins — click every disagreement</div>
+    <div class="hud">
+      <div class="stat left"><div class="num" id="leftNum">–</div><div class="lab">still hiding</div></div>
+      <div class="stat clock" id="clockStat"><div class="num" id="clockNum">2:00</div><div class="lab">on the clock</div></div>
+      <div class="stat"><div class="num" id="scoreNum">0</div><div class="lab">score</div></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="pair">
+      <figure id="figLeft">
+        <canvas id="cvLeft" width="880" height="660"></canvas>
+        <figcaption>first twin</figcaption>
+      </figure>
+      <figure id="figRight">
+        <canvas id="cvRight" width="880" height="660"></canvas>
+        <figcaption>second twin</figcaption>
+      </figure>
+    </div>
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <h2 id="ovTitle">Twinlight Twins</h2>
+        <p id="ovText">Three painted scenes, each shown twice. Seven to nine
+          details quietly disagree between the twins. Click a disagreement
+          on either picture before the clock runs out. Streaks pay bonus
+          points, a wrong click costs five seconds, and three hints per
+          scene rescue a stuck eye.</p>
+        <button id="ovButton">Start spotting</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="bar">
+    <span class="scene-name" id="sceneName">Harbour at first light</span>
+    <button class="ghost" id="hintBtn">Hint (<span id="hintNum">3</span>)</button>
+    <button class="ghost" id="pauseBtn">Pause</button>
+    <button class="ghost" id="restartBtn">Restart scene</button>
+    <button class="ghost" id="soundBtn">Sound on</button>
+    <span class="message" id="message"></span>
+    <span class="keys"><kbd>←↑↓→</kbd> move reticle · <kbd>Space</kbd> click ·
+      <kbd>Tab</kbd> switch twin · <kbd>H</kbd> hint · <kbd>P</kbd> pause · <kbd>M</kbd> sound</span>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>
