@@ -36,6 +36,11 @@ function mirrorIntoOutput(name: string): void {
   if (existsSync(from)) cpSync(from, to, { recursive: true });
 }
 
+if (!existsSync(join(repoRoot, 'game'))) {
+  // Fail loudly here rather than mirroring nothing and letting the
+  // dossier builder report a confusing empty-tree error downstream.
+  throw new Error(`game/ directory missing next to main.ts: ${repoRoot}`);
+}
 mkdirSync(outputDir, { recursive: true });
 mirrorIntoOutput('game');
 mirrorIntoOutput('screenshots');
