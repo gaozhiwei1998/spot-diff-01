@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twinlight Twins — Spot the Difference</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(120% 130% at 50% 18%, #2b2350 0%, #14102b 62%, #0b0820 100%);
+    display: grid; place-items: center;
+  }
+  #game {
+    display: block; touch-action: none; cursor: crosshair;
+    border-radius: 12px;
+    box-shadow: 0 26px 84px rgba(0,0,0,0.66), 0 0 0 1px rgba(255,209,140,0.25);
+  }
+  /* Screen-reader status line: announced, never painted. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720" aria-label="Twinlight Twins, a spot the difference game. Two near-identical pictures sit side by side; click every place where they differ before the clock runs out. H gives a hint, P pauses, M toggles sound, arrow keys move the reticle and Space clicks it."></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
